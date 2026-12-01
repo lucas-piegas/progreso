@@ -4,6 +4,14 @@
 > Una entrada por día de trabajo, la más nueva arriba. Se guardan las últimas 10.
 > El porqué de cada cosa está en el `LEEME.md` y en los comentarios del código de `app/`.
 
+## 2026-12-01 — El plan pasa a la revisión 49
+
+- **Hecho:** `app/plan.js` sigue la revisión 49 del doc del plan. Lunes en casa: A1 sentadilla + A2 dominadas, B1 peso muerto rumano + B2 press con mancuernas, C1 nórdicos + C2 aductor. Miércoles: remo con mancuerna a una mano y plancha lateral con disco (D). Jueves en casa: A1 peso muerto + A2 press militar con mancuernas, B2 remo con barra (sale el Pallof). Aductor: Copenhagen corto sem 1-2, largo sem 3-6, dinámico sem 7, largo 2 x 6 sem 8. Cuatro ejercicios nuevos en `ejercicios.js`.
+- **Dónde quedó:** `main` (`progreso-v11`). Probado en el navegador: lunes, miércoles, jueves y la semana 7.
+- **Abierto:** verlo en el iPhone. Si la rutina tiene cambios propios, sigue como estaba: para tomar el plan nuevo hay que tocar «Volver al plan original».
+- **No rehacer:** los ejercicios del lunes que se anotaron el 30/11 conservan su `uid` de la revisión 42 (`uid` fijo en `plan.js`), así lo anotado no cambia de ejercicio. La fecha de inicio sigue en el 30/11, aunque el doc diga 23/11.
+- **Detalle:** doc «Plan de 8 semanas» (https://claude.ai/artifact/5q7jkrhWAbvt5j4SAnnVfg), `app/plan.js`.
+
 ## 2026-11-27 — La captura de Zepp se lee sin IA
 
 - **Hecho:** «Gasto del día» lee la captura con Tesseract.js (OCR) en el teléfono, gratis: gris, invertida si es oscura, y busca «Activity consumption», «Resting Consumption» y la fecha («Nov 26»). Arranca sola al elegir la captura. Sin respaldo con IA (decisión de Lucas): lo que no encuentra se escribe a mano. El pedido `/gasto` del intermediario quedó sin uso.

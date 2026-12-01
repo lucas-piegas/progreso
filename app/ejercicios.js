@@ -153,7 +153,7 @@ window.EJERCICIOS = {
   dominadas: {
     nombre: 'Dominadas', grupo: 'Tren superior',
     como: 'Colgado de la barra, subí hasta pasar el mentón por arriba y bajá hasta estirar los brazos.',
-    claves: ['Sin balanceo.', 'Bloque 1: máximo dejando 1-2 en reserva.', 'Bloque 2: si sobran, con lastre.'],
+    claves: ['Sin balanceo.', 'Dejá 1-2 repeticiones en reserva.', 'Con lastre solo cuando sobran repeticiones.'],
     video: 'pull up technique',
   },
   pressMilitar: {
@@ -161,6 +161,24 @@ window.EJERCICIOS = {
     como: 'De pie, barra a la altura de los hombros. Empujala hacia arriba hasta estirar los brazos y bajala controlada.',
     claves: ['Glúteos y abdomen firmes: no arquees la espalda.', 'La cabeza se corre atrás para dejar pasar la barra.'],
     video: 'overhead press technique standing',
+  },
+  pressMancuernas: {
+    nombre: 'Press con mancuernas en banco plano', grupo: 'Tren superior',
+    como: 'Acostado en el banco plano, una mancuerna en cada mano a la altura del pecho. Empujá hasta estirar los brazos y bajá controlado.',
+    claves: ['Omóplatos juntos y apoyados.', 'Codos a unos 45° del cuerpo.', 'Las mancuernas bajan hasta el costado del pecho.'],
+    video: 'dumbbell bench press technique',
+  },
+  remoMancuerna: {
+    nombre: 'Remo con mancuerna a una mano', grupo: 'Tren superior',
+    como: 'Una mano y una rodilla apoyadas en el banco, espalda recta. Tirá la mancuerna hacia la cadera y bajala controlada. Después, el otro lado.',
+    claves: ['Espalda quieta, sin girar el tronco.', 'El codo va hacia atrás, cerca del cuerpo.', 'Las repeticiones son por lado.'],
+    video: 'one arm dumbbell row technique',
+  },
+  pressMilitarMancuernas: {
+    nombre: 'Press militar con mancuernas', grupo: 'Tren superior',
+    como: 'De pie, una mancuerna en cada mano a la altura de los hombros. Empujá hacia arriba hasta estirar los brazos y bajá controlado.',
+    claves: ['Glúteos y abdomen firmes: no arquees la espalda.', 'Bloque 2: subí rápido y bajá controlado.'],
+    video: 'standing dumbbell shoulder press',
   },
   movilidad: {
     nombre: 'Movilidad de cadera y tobillo', grupo: 'Movilidad',
@@ -170,7 +188,7 @@ window.EJERCICIOS = {
   },
 
   // ---------- Aductor ----------
-  aductor: { nombre: 'Aductor (según la semana)', grupo: 'Aductor', como: 'El ejercicio cambia por semana: apretón con pelota → Copenhagen corto → Copenhagen largo.', claves: [], video: '' },
+  aductor: { nombre: 'Aductor (según la semana)', grupo: 'Aductor', como: 'El ejercicio cambia por semana: Copenhagen corto → Copenhagen largo → Copenhagen dinámico.', claves: [], video: '' },
   apreton: {
     nombre: 'Apretón con pelota', grupo: 'Aductor',
     como: 'Acostado boca arriba con las rodillas flexionadas y una pelota entre las rodillas. Apretá y sostené el tiempo indicado.',
@@ -188,6 +206,12 @@ window.EJERCICIOS = {
     como: 'Igual que el corto, pero con la pierna de arriba estirada y el tobillo en el banco. Es bastante más exigente.',
     claves: ['Solo cuando el corto no molesta.', 'Cadera alta, cuerpo en línea.'],
     video: 'copenhagen adductor long lever',
+  },
+  copenhagenDinamico: {
+    nombre: 'Copenhagen dinámico', grupo: 'Aductor',
+    como: 'Posición del Copenhagen largo. Bajá la cadera casi hasta el piso y subila rápido, con un movimiento continuo.',
+    claves: ['Solo cuando el largo no molesta.', 'Rápido, pero con control.', 'Cuerpo en línea al subir.'],
+    video: 'dynamic copenhagen adductor',
   },
 
   // ---------- Calentamiento ----------

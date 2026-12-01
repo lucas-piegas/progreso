@@ -1,6 +1,7 @@
 /* El plan de entrenamiento. Es la ÚNICA fuente de la app: si cambia el plan, se cambia este archivo
    (y se sube VERSION en sw.js). Origen: doc «Plan de 8 semanas – Llegar a la pretemporada 2027»
-   (https://claude.ai/artifact/5q7jkrhWAbvt5j4SAnnVfg, revisión 42 del 2026-11-18).
+   (https://claude.ai/artifact/5q7jkrhWAbvt5j4SAnnVfg, revisión 49, leída el 2026-12-01).
+   uid: los ejercicios del lunes que ya se anotaron el 30/11 conservan su uid de la revisión 42.
 
    Convenciones:
    - pres: lo que se hace, una entrada por semana (índice 0 = semana 1). b(x, y) = x en sem 1-4, y en sem 5-8.
@@ -12,19 +13,19 @@
   const igual = (x) => b(x, x);
 
   const ADUCTOR = [
-    'Apretón con pelota entre las rodillas 3 x 30"',
-    'Apretón con pelota entre las rodillas 3 x 30"',
     'Copenhagen corto (rodilla en el banco) 3 x 6-8 por lado',
     'Copenhagen corto (rodilla en el banco) 3 x 6-8 por lado',
-    'Copenhagen corto 3 x 8 por lado',
-    'Copenhagen largo (pierna estirada) 3 x 5-8 por lado',
-    'Copenhagen largo (pierna estirada) 3 x 5-8 por lado',
-    'Copenhagen largo (pierna estirada) 3 x 5-8 por lado',
+    'Copenhagen largo (pierna estirada) 3 x 5 por lado',
+    'Copenhagen largo (pierna estirada) 3 x 5 por lado',
+    'Copenhagen largo 3 x 6-8 por lado',
+    'Copenhagen largo 3 x 6-8 por lado',
+    'Copenhagen dinámico 3 x 6 por lado',
+    'Copenhagen largo 2 x 6 por lado',
   ];
-  const ADUCTOR_EJ = ['apreton', 'apreton', 'copenhagenCorto', 'copenhagenCorto', 'copenhagenCorto', 'copenhagenLargo', 'copenhagenLargo', 'copenhagenLargo'];
+  const ADUCTOR_EJ = ['copenhagenCorto', 'copenhagenCorto', 'copenhagenLargo', 'copenhagenLargo', 'copenhagenLargo', 'copenhagenLargo', 'copenhagenDinamico', 'copenhagenLargo'];
 
   window.PLAN = {
-    version: 'rev42 · 18/11/2026',
+    version: 'rev49 · 1/12/2026',
     titulo: 'Plan de 8 semanas – Llegar a la pretemporada 2027',
     inicio: '2026-11-30', // lunes de la semana 1. Las fechas de cada semana salen de acá (ver el final del archivo).
     semanas: [
@@ -97,14 +98,15 @@
             { id: 'sprintLanzado', pres: b('No', '3 x 20 m a más del 90%, pausa 3\''), aductorMin: 3 },
           ] },
           { nombre: "En casa (35')", ejercicios: [
-            { id: 'sentadilla', etiqueta: 'A', pres: b('4 x 6-8', '4 x 4-5'), carga: 'sentadilla', descanso: 120, test: 'fuerza' },
-            { id: 'pesoMuertoRumano', etiqueta: 'B1', pres: b('3 x 8', '3 x 6'), carga: 'pesoMuertoRumano' },
-            { id: 'planchaLateralDisco', etiqueta: 'B2', pres: b('3 x 20" por lado, disco de 5 a 10 kg', '3 x 20" por lado, disco de 10 a 20 kg'), descanso: 90 },
-            { id: 'nordicos', etiqueta: 'C1', pres: b('2 x 4-5', '3 x 5-6') },
-            { id: 'aductor', etiqueta: 'C2', pres: ADUCTOR, ejPorSemana: ADUCTOR_EJ, descanso: 60 },
+            { uid: '1-1-0', id: 'sentadilla', etiqueta: 'A1', pres: b('4 x 6-8', '4 x 4-5'), carga: 'sentadilla', test: 'fuerza' },
+            { uid: '1-1-dominadas', id: 'dominadas', etiqueta: 'A2', pres: b('3 x 5-6 sin lastre', '4 x 4-5 con lastre (2,5 a 7,5 kg)'), descanso: 120 },
+            { uid: '1-1-1', id: 'pesoMuertoRumano', etiqueta: 'B1', pres: b('3 x 8', '3 x 6'), carga: 'pesoMuertoRumano' },
+            { uid: '1-1-pressMancuernas', id: 'pressMancuernas', etiqueta: 'B2', pres: b('3 x 6-8', '4 x 5'), descanso: 120 },
+            { uid: '1-1-3', id: 'nordicos', etiqueta: 'C1', pres: b('2 x 4-5', '3 x 5-6') },
+            { uid: '1-1-4', id: 'aductor', etiqueta: 'C2', pres: ADUCTOR, ejPorSemana: ADUCTOR_EJ, descanso: 60 },
           ] },
         ],
-        notas: ['Si se pasa de 60\', sacá una serie de los nórdicos.'],
+        notas: ['Las dominadas (A2) van en la pausa de la sentadilla.', 'Si se pasa de 60\', sacá una serie de los nórdicos.'],
       },
       2: {
         dia: 'Martes', tipo: 'Medio', donde: 'Cancha', dur: "45'", titulo: 'Resistencia aeróbica',
@@ -124,12 +126,13 @@
         partes: [
           { nombre: 'En casa', ejercicios: [
             { id: 'pressBanca', etiqueta: 'A1', pres: b('3 x 8', '4 x 5'), carga: 'pressBanca' },
-            { id: 'remoBarra', etiqueta: 'A2', pres: b('3 x 8', '4 x 6'), carga: 'remoBarra', descanso: 90 },
+            { id: 'remoMancuerna', etiqueta: 'A2', pres: b('3 x 8', '4 x 6'), descanso: 90 },
             { id: 'dominadas', etiqueta: 'B1', pres: b('3 x máx. (dejando 1-2 en reserva)', '4 x 5 (con lastre si sobran)') },
             { id: 'pressMilitar', etiqueta: 'B2', pres: b('3 x 8', '3 x 6'), carga: 'pressMilitar', descanso: 90 },
             { id: 'aductor', etiqueta: 'C1', pres: ADUCTOR, ejPorSemana: ADUCTOR_EJ },
             { id: 'rollout', etiqueta: 'C2', pres: b('3 x 6, recorrido corto (si el pubis pasa de 3/10, achicá el recorrido)', '3 x 8, recorrido largo'), descanso: 60 },
             { id: 'movilidad', pres: igual("5'") },
+            { id: 'planchaLateralDisco', etiqueta: 'D', pres: b('3 x 20" por lado, disco de 5 a 10 kg', '3 x 20" por lado, disco de 10 a 20 kg'), descanso: 60 },
           ] },
         ],
       },
@@ -145,14 +148,15 @@
               ejPorSemana: ['saltosVallas', 'saltosVallas', 'dropJump', 'dropJump', 'dropJump', 'dropJump', 'dropJump', 'dropJump'], descanso: 75 },
           ] },
           { nombre: "En casa (40')", ejercicios: [
-            { id: 'pesoMuerto', etiqueta: 'A', pres: b('3 x 5', '4 x 3 pesado'), carga: 'pesoMuerto', descanso: 150 },
+            { id: 'pesoMuerto', etiqueta: 'A1', pres: b('3 x 5', '4 x 3 pesado'), carga: 'pesoMuerto' },
+            { id: 'pressMilitarMancuernas', etiqueta: 'A2', pres: b('3 x 6', '3 x 5, subiendo rápido'), descanso: 150 },
             { id: 'bulgara', etiqueta: 'B1', pres: b('3 x 6-8 por pierna', '3 x 5-6 por pierna') },
-            { id: 'pallof', etiqueta: 'B2', pres: igual('3 x 10 por lado'), descanso: 90 },
+            { id: 'remoBarra', etiqueta: 'B2', pres: b('3 x 6 (subiendo rápido)', '3 x 5 (subiendo rápido)'), carga: 'remoBarra', descanso: 90 },
             { id: 'hipThrust', etiqueta: 'C1', pres: b('3 x 8', '3 x 6'), carga: 'hipThrust' },
             { id: 'gemelos', etiqueta: 'C2', pres: b('3 x 10', '3 x 8 con más peso'), descanso: 60 },
           ] },
         ],
-        notas: ['Pausa de 60-90" entre series de saltos. Cada salto es máximo y con aterrizaje silencioso. Si un salto sale más bajo que los anteriores, cortás.'],
+        notas: ['El press militar con mancuernas (A2) va en la pausa del peso muerto.', 'Pausa de 60-90" entre series de saltos. Cada salto es máximo y con aterrizaje silencioso. Si un salto sale más bajo que los anteriores, cortás.'],
       },
       6: {
         dia: 'Sábado', tipo: 'Medio-alto', donde: 'Cancha', dur: "50'", titulo: 'Resistencia de partido',

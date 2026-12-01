@@ -21,7 +21,8 @@ let tests = guardado.leer('tests', {});       // semana → { sprint10, ... }
 const copiar = (x) => JSON.parse(JSON.stringify(x));
 function rutinaDelPlan() {
   const r = copiar(P.sesiones);
-  Object.entries(r).forEach(([d, ses]) => ses.partes.forEach((parte, pi) => parte.ejercicios.forEach((ej, ei) => { ej.uid = `${d}-${pi}-${ei}`; })));
+  Object.entries(r).forEach(([d, ses]) => ses.partes.forEach((parte, pi) => parte.ejercicios.forEach((ej, ei) => { ej.uid = ej.uid || `${d}-${pi}-${ei}`; })));
+  // plan.js puede fijar el uid de un ejercicio: así un cambio de plan no mueve lo ya anotado.
   return r;
 }
 let rutina = guardado.leer('rutina', null); // { base: versión del plan, sesiones } o null
