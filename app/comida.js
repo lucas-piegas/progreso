@@ -11,6 +11,25 @@ let mios = guardado.leer('mios', []);
 let recientes = guardado.leer('recientes', []);
 let favoritos = guardado.leer('favoritos', []);
 let gastos = guardado.leer('gastos', {}); // 'AAAA-MM-DD' → { reposo, actividad, origen: 'captura' | 'mano', diaCompleto }
+// Lo que se repite. usos: id del alimento → { ali, n, por: {comida: veces}, cant, gramos, porNombre, ult } (la última cantidad).
+// platos: comidas guardadas que se repiten y solo cambian de peso → [{ id, nombre, comida, items: [{ ali, cant, gramos, porNombre }], usos, ult }].
+let usos = guardado.leer('usos', null);
+let platos = guardado.leer('platos', []);
+function registrarUso(e, cuando = Date.now()) {
+  const id = e.ali && e.ali.id;
+  if (!id) return;
+  const u = usos[id] || { n: 0, por: {} };
+  u.n += 1;
+  u.por[e.comida] = (u.por[e.comida] || 0) + 1;
+  if (cuando >= (u.ult || 0)) Object.assign(u, { ali: e.ali, cant: e.cant, gramos: e.gramos, porNombre: e.porNombre, ult: cuando });
+  usos[id] = u;
+}
+function usosDesdeElDiario() {
+  usos = {};
+  Object.keys(diario).sort().forEach((k) => (diario[k] || []).forEach((e) => registrarUso(e, fechaDeClave(k).getTime())));
+  guardado.escribir('usos', usos);
+}
+if (!usos) usosDesdeElDiario(); // la primera vez, aprende de lo que ya está anotado
 
 /* ---------- fechas ---------- */
 let fecha = new Date();
@@ -63,7 +82,11 @@ function buscarLocal(q, filtro) {
   const res = [];
   mios.forEach((a) => { a.t = a.t || indexar(a); });
   const fuentes = filtro === 'env' ? productos : filtro === 'ali' ? mios.concat(base) : mios.concat(base, productos);
-  for (const a of fuentes) {
+  // Lo que ya usaste y no está en las bases (por ejemplo, un envasado leído en línea) también se encuentra.
+  const vistos = new Set(fuentes.map((a) => a.id));
+  const usados = Object.values(usos).map((u) => u.ali).filter((a) => a && !vistos.has(a.id) && (filtro === 'env' ? a.env : filtro === 'ali' ? !a.env : true));
+  usados.forEach((a) => { a.t = a.t || indexar(a); });
+  for (const a of fuentes.concat(usados)) {
     if (!toks.every((tk) => a.t.includes(' ' + tk))) continue;
     const nombre = norm(a.n);
     let puntos = 0;
@@ -71,6 +94,8 @@ function buscarLocal(q, filtro) {
     if (a.tipico) puntos += 200;
     if (a.pais === 'uy') puntos += 40;
     if (favoritos.includes(a.id)) puntos += 150;
+    const u = usos[a.id];
+    if (u) puntos += 150 + Math.min(u.n, 30) * 10; // lo que comés seguido va primero
     if (a.env) puntos += Math.log2(1 + (a.esc || 0)) * 6 - 20;
     if (nombre.startsWith(toks[0])) puntos += 60;
     if (norm(a.en).startsWith(toks[0])) puntos += 20;
@@ -129,8 +154,11 @@ function pintarHoy() {
   $('#comidas').innerHTML = COMIDAS.map((c) => {
     const items = lista.map((e, i) => ({ e, i })).filter(({ e }) => e.comida === c);
     const sub = totales(items.map((x) => x.e));
+    const sugeridos = items.length ? [] : platosOrdenados(c).filter((p) => p.comida === c).slice(0, 3);
     return `<div class="tarjeta comida"><div class="comida-cabeza"><strong>${c}</strong><span><b>${redondo(sub.k)} kcal</b><button data-agregar="${c}">+ Agregar</button></span></div>` +
-      items.map(({ e, i }) => `<button class="item" data-entrada="${i}"><span class="nombre">${esc(e.n)}<small>${esc(textoCantidad(e))}</small></span><span class="kcal">${redondo(e.k)}</span></button>`).join('') + '</div>';
+      items.map(({ e, i }) => `<button class="item" data-entrada="${i}"><span class="nombre">${esc(e.n)}<small>${esc(textoCantidad(e))}</small></span><span class="kcal">${redondo(e.k)}</span></button>`).join('') +
+      (sugeridos.length ? `<div class="platos-sugeridos">${sugeridos.map((p) => `<button class="chip" data-plato-id="${p.id}" data-comida="${c}">↻ ${esc(p.nombre)} · ${redondo(kcalPlato(p))}</button>`).join('')}</div>` : '') +
+      (items.length ? `<div class="comida-pie"><button class="link" data-guardar-plato="${c}">${platos.some((p) => p.comida === c && mismoPlato(p, items.map((x) => x.e))) ? 'Ya guardado como plato' : 'Guardar como plato'}</button></div>` : '') + '</div>';
   }).join('') + (lista.length ? '' : `<button class="boton secundario" id="copiarAyer">Copiar lo del día anterior</button>`);
   pintarGasto();
 }
@@ -141,6 +169,10 @@ function textoCantidad(e) {
 $('#comidas').addEventListener('click', (ev) => {
   const ag = ev.target.closest('[data-agregar]');
   if (ag) return abrirBuscar(ag.dataset.agregar);
+  const pl = ev.target.closest('[data-plato-id]');
+  if (pl) return abrirPlato(platos.find((p) => p.id === pl.dataset.platoId), pl.dataset.comida);
+  const gp = ev.target.closest('[data-guardar-plato]');
+  if (gp) return guardarComoPlato(gp.dataset.guardarPlato);
   const it = ev.target.closest('[data-entrada]');
   if (it) {
     const e = entradasDe(claveFecha(fecha))[+it.dataset.entrada];
@@ -150,7 +182,8 @@ $('#comidas').addEventListener('click', (ev) => {
     const ant = entradasDe(claveFecha(new Date(fecha.getTime() - 864e5)));
     if (!ant.length) return avisar('El día anterior está vacío');
     diario[claveFecha(fecha)] = ant.map((e) => ({ ...e }));
-    guardado.escribir('diario', diario); pintarHoy(); avisar('Copiado');
+    ant.forEach((e) => registrarUso(e));
+    guardado.escribir('diario', diario); guardado.escribir('usos', usos); pintarHoy(); avisar('Copiado');
   }
 });
 $('#diaAnterior').onclick = () => { fecha = new Date(fecha.getTime() - 864e5); pintarHoy(); };
@@ -205,7 +238,7 @@ $('#busqueda').addEventListener('input', () => {
 $('#busqueda').addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(esperaBusqueda); pintarResultados(); e.target.blur(); } });
 
 let resultadosActuales = [];
-function filaAlimento(a, i) {
+function filaAlimento(a, i, extra = null) {
   const etiquetas = [];
   if (a.mio) etiquetas.push('mío');
   if (a.pais === 'uy') etiquetas.push('UY');
@@ -215,30 +248,164 @@ function filaAlimento(a, i) {
   const marca = etiquetas.map((e) => `<span class="etiqueta">${e}</span>`).join('');
   const aprox = '';
   const sub = a.en ? a.en : (a.por[0] ? `${a.por[0][0]} = ${redondo(valoresPara(a, a.por[0][1]).k)} kcal` : '');
+  if (extra) return `<button class="item" data-res="${i}"><span class="nombre">${esc(a.n)}${marca}<small>${esc(extra.sub)}</small></span><span class="kcal">${redondo(extra.kcal)}</span></button>`;
   return `<button class="item" data-res="${i}"><span class="nombre">${esc(a.n)}${marca}${aprox}<small>${esc(sub)}</small></span><span class="kcal">${redondo(a.k)}<small class="nota"> /100g</small></span></button>`;
+}
+// Lo de siempre: la fila abre la cantidad con la última que usaste; el «+» la agrega directo.
+function filaUso(u, i) {
+  const veces = u.n === 1 ? '1 vez' : `${u.n} veces`;
+  return `<div class="item-fila">${filaAlimento(u.ali, i, { sub: `Última: ${textoCantidad(u)} · ${veces}`, kcal: valoresPara(u.ali, u.gramos).k })}` +
+    `<button class="rapido" data-rapido="${u.ali.id}" aria-label="Agregar ${esc(textoCantidad(u))}">+</button></div>`;
+}
+function filaPlato(p) {
+  return `<button class="item" data-plato-id="${p.id}"><span class="nombre">↻ ${esc(p.nombre)}<small>${esc(p.items.map((it) => `${it.ali.n.split(',')[0]} ${textoCantidad(it)}`).join(' · '))}</small></span><span class="kcal">${redondo(kcalPlato(p))}</span></button>`;
 }
 async function pintarResultados() {
   const q = $('#busqueda').value.trim();
   const caja = $('#resultados');
+  const comida = $('#comidaElegida').value;
   if (!q) {
-    const favs = favoritos.map((id) => recientes.find((a) => a.id === id) || mios.find((a) => a.id === id) || base.find((a) => a.id === id)).filter(Boolean);
-    const rec = recientes.filter((a) => !favoritos.includes(a.id)).slice(0, 25);
-    resultadosActuales = favs.concat(rec);
-    caja.innerHTML = (favs.length ? '<h4>Favoritos</h4>' + favs.map(filaAlimento).join('') : '') +
-      (rec.length ? '<h4>Recientes</h4>' + rec.map((a, i) => filaAlimento(a, i + favs.length)).join('') : '') ||
-      '<p class="nota" style="padding:12px">Escribí para buscar. Los alimentos que uses van a aparecer acá.</p>';
+    // Primero lo que se repite en esta comida: platos y alimentos de siempre, con la última cantidad.
+    const misPlatos = platosOrdenados(comida);
+    const siempre = Object.values(usos).filter((u) => u.ali && (u.por[comida] || 0) >= 2)
+      .sort((a, b) => (b.por[comida] - a.por[comida]) || (b.ult - a.ult)).slice(0, 10);
+    const yaVistos = new Set(siempre.map((u) => u.ali.id));
+    const favs = favoritos.map((id) => (usos[id] && usos[id].ali) || recientes.find((a) => a.id === id) || mios.find((a) => a.id === id) || base.find((a) => a.id === id))
+      .filter((a) => a && !yaVistos.has(a.id));
+    favs.forEach((a) => yaVistos.add(a.id));
+    const rec = recientes.filter((a) => !yaVistos.has(a.id)).slice(0, 25);
+    resultadosActuales = siempre.map((u) => u.ali).concat(favs, rec);
+    let i = 0;
+    caja.innerHTML = (misPlatos.length ? '<h4>Tus platos</h4>' + misPlatos.map(filaPlato).join('') : '') +
+      (siempre.length ? `<h4>Lo de siempre en ${esc(comida.toLowerCase())}</h4>` + siempre.map((u) => filaUso(u, i++)).join('') : '') +
+      (favs.length ? '<h4>Favoritos</h4>' + favs.map((a) => filaAlimento(a, i++)).join('') : '') +
+      (rec.length ? '<h4>Recientes</h4>' + rec.map((a) => filaAlimento(a, i++)).join('') : '') ||
+      '<p class="nota" style="padding:12px">Escribí para buscar. Lo que comas seguido va a aparecer acá, con la última cantidad.</p>';
     return;
   }
+  const toks = norm(q).split(/[^a-z0-9ñ]+/).filter(Boolean);
+  const platosQ = platos.filter((p) => { const t = ' ' + norm(p.nombre + ' ' + p.items.map((it) => it.ali.n).join(' ')).replace(/[^a-z0-9ñ]+/g, ' '); return toks.every((tk) => t.includes(' ' + tk)); });
   await cargaBase;
   if (fuente !== 'ali') await cargaProductos;
   resultadosActuales = buscarLocal(q, fuente);
-  caja.innerHTML = resultadosActuales.length ? resultadosActuales.map(filaAlimento).join('') :
-    '<p class="nota" style="padding:12px">Sin resultados. Probá con otra palabra o creá el alimento en Comida → Objetivo y alimentos.</p>';
+  caja.innerHTML = (platosQ.length ? '<h4>Tus platos</h4>' + platosQ.map(filaPlato).join('') + (resultadosActuales.length ? '<h4>Alimentos</h4>' : '') : '') +
+    (resultadosActuales.length ? resultadosActuales.map((a, i) => (usos[a.id] ? filaUso(usos[a.id], i) : filaAlimento(a, i))).join('') :
+      platosQ.length ? '' : '<p class="nota" style="padding:12px">Sin resultados. Probá con otra palabra o creá el alimento en Comida → Objetivo y alimentos.</p>');
 }
 $('#resultados').addEventListener('click', (ev) => {
+  const rap = ev.target.closest('[data-rapido]');
+  if (rap) {
+    const u = usos[rap.dataset.rapido];
+    const e = agregarEntrada(u.ali, u, $('#comidaElegida').value);
+    avisar(`${redondo(e.k)} kcal en ${e.comida}`);
+    return trasAgregar([e]);
+  }
+  const pl = ev.target.closest('[data-plato-id]');
+  if (pl) return abrirPlato(platos.find((p) => p.id === pl.dataset.platoId), $('#comidaElegida').value);
   const it = ev.target.closest('[data-res]');
   if (it) abrirDetalle(resultadosActuales[+it.dataset.res]);
 });
+
+/* ---------- agregar al diario (desde la cantidad, el «+» rápido o un plato) ---------- */
+function entradaDe(ali, q, comida) {
+  return { n: ali.n, cant: q.cant, gramos: q.gramos, porNombre: q.porNombre, comida, ...valoresPara(ali, q.gramos), ali };
+}
+function agregarEntrada(ali, q, comida) {
+  const entrada = entradaDe(ali, q, comida);
+  const k = claveFecha(fecha);
+  (diario[k] = diario[k] || []).push(entrada);
+  guardado.escribir('diario', diario);
+  recientes = [ali].concat(recientes.filter((a) => a.id !== ali.id)).slice(0, 60);
+  guardado.escribir('recientes', recientes);
+  registrarUso(entrada);
+  guardado.escribir('usos', usos);
+  return entrada;
+}
+// Después de agregar: si se vino del buscador, vuelve a él para seguir con la misma comida.
+function trasAgregar(entradas) {
+  pintarHoy();
+  if (pilaHojas.includes('#hojaBuscar')) {
+    while (pilaHojas[pilaHojas.length - 1] !== '#hojaBuscar') cerrarHoja();
+    agregadosAhora.push(...entradas);
+    pintarAgregados();
+    $('#busqueda').value = '';
+    pintarResultados();
+  } else {
+    while (pilaHojas.length) cerrarHoja();
+  }
+}
+
+/* ---------- platos: comidas que se repiten y solo cambian de peso ---------- */
+const kcalPlato = (p) => p.items.reduce((t, it) => t + valoresPara(it.ali, it.gramos).k, 0);
+// Los de esta comida primero; después, los más usados.
+const platosOrdenados = (comida) => platos.slice().sort((a, b) => ((b.comida === comida) - (a.comida === comida)) || ((b.usos || 0) - (a.usos || 0)) || ((b.ult || 0) - (a.ult || 0)));
+const mismoPlato = (p, entradas) => p.items.length === entradas.length && p.items.every((it) => entradas.some((e) => e.ali && e.ali.id === it.ali.id));
+function guardarComoPlato(comida) {
+  const items = entradasDe(claveFecha(fecha)).filter((e) => e.comida === comida && e.ali);
+  if (!items.length) return;
+  const previo = platos.find((p) => p.comida === comida && mismoPlato(p, items));
+  const sugerido = previo ? previo.nombre : items.map((e) => e.n.split(',')[0]).slice(0, 3).join(' + ');
+  const nombre = (prompt('Nombre del plato', sugerido) || '').trim();
+  if (!nombre) return;
+  const plato = { id: previo ? previo.id : 'pl' + Date.now(), nombre, comida, items: items.map(({ ali, cant, gramos, porNombre }) => ({ ali, cant, gramos, porNombre })), usos: previo ? previo.usos : 0, ult: Date.now() };
+  platos = [plato].concat(platos.filter((p) => p.id !== plato.id));
+  guardado.escribir('platos', platos);
+  pintarHoy();
+  avisar(previo ? 'Plato actualizado' : 'Plato guardado: aparece al agregar');
+}
+let platoAbierto = null; // { plato, comida, valores: [cantidad de cada ingrediente] }
+const gramosPorUnidad = (it) => (it.porNombre === 'g' ? 1 : ((it.ali.por || []).find((p) => p[0] === it.porNombre) || [])[1] || it.gramos / (it.cant || 1));
+function abrirPlato(plato, comida) {
+  if (!plato) return;
+  platoAbierto = { plato, comida, valores: plato.items.map((it) => (it.porNombre === 'g' ? uno(it.gramos) : it.cant)) };
+  $('#plNombre').textContent = plato.nombre;
+  $('#plAgregar').textContent = `Agregar a ${comida}`;
+  $('#plItems').innerHTML = plato.items.map((it, i) => `<div class="pl-item"><span class="nombre">${esc(it.ali.n)}<small>${it.porNombre === 'g' ? 'gramos' : esc(it.porNombre)}</small></span>` +
+    `<input data-pl="${i}" type="number" inputmode="decimal" step="any" value="${platoAbierto.valores[i]}" aria-label="Cantidad de ${esc(it.ali.n)}">` +
+    `<span class="kcal" id="plk${i}"></span></div>`).join('');
+  pintarPlato();
+  abrirHoja('#hojaPlato');
+}
+function pintarPlato() {
+  let total = { k: 0, p: 0, c: 0, g: 0 };
+  platoAbierto.plato.items.forEach((it, i) => {
+    const v = valoresPara(it.ali, platoAbierto.valores[i] * gramosPorUnidad(it));
+    $('#plk' + i).textContent = redondo(v.k);
+    total = { k: total.k + v.k, p: total.p + v.p, c: total.c + v.c, g: total.g + v.g };
+  });
+  $('#plTotal').innerHTML = `<div class="grande">${redondo(total.k)} kcal</div>
+    <div class="macros" style="margin-top:8px"><div class="macro">Proteína<b>${uno(total.p)} g</b></div><div class="macro">Carbos<b>${uno(total.c)} g</b></div><div class="macro">Grasa<b>${uno(total.g)} g</b></div></div>`;
+}
+$('#plItems').addEventListener('input', (ev) => {
+  const i = ev.target.dataset.pl;
+  if (i == null) return;
+  platoAbierto.valores[+i] = parseFloat(String(ev.target.value).replace(',', '.')) || 0;
+  pintarPlato();
+});
+$('#plAgregar').onclick = () => {
+  const { plato, comida, valores } = platoAbierto;
+  const entradas = [];
+  plato.items.forEach((it, i) => {
+    const v = valores[i];
+    if (!(v > 0)) return; // en 0: hoy no va
+    const q = it.porNombre === 'g' ? { cant: v, gramos: v, porNombre: 'g' } : { cant: v, gramos: v * gramosPorUnidad(it), porNombre: it.porNombre };
+    entradas.push(agregarEntrada(it.ali, q, comida));
+    Object.assign(it, q); // la próxima vez arranca con estos pesos
+  });
+  if (!entradas.length) return avisar('Poné al menos una cantidad');
+  plato.usos = (plato.usos || 0) + 1; plato.ult = Date.now();
+  guardado.escribir('platos', platos);
+  avisar(`${redondo(entradas.reduce((t, e) => t + e.k, 0))} kcal en ${comida}`);
+  trasAgregar(entradas);
+};
+$('#plBorrar').onclick = () => {
+  if (!confirm(`¿Borrar el plato «${platoAbierto.plato.nombre}»? Lo ya anotado en el diario no cambia.`)) return;
+  platos = platos.filter((p) => p !== platoAbierto.plato);
+  guardado.escribir('platos', platos);
+  cerrarHoja(); pintarHoy();
+  if (pilaHojas.includes('#hojaBuscar')) pintarResultados();
+  avisar('Plato borrado');
+};
 
 /* ---------- hoja Detalle ---------- */
 let detalle = null; // { ali, edicion }
@@ -256,9 +423,17 @@ function abrirDetalle(ali, edicion = null) {
     $('#detCantidad').value = e.porNombre === 'g' || idx < 0 ? uno(e.gramos) : e.cant;
     $('#comidaElegida').value = e.comida;
   } else {
-    $('#detPorcion').value = ali.por.length ? 0 : 'g';
-    $('#detCantidad').value = ali.por.length ? 1 : 100;
+    const u = usos[ali.id];
+    const idx = u ? ali.por.findIndex((p) => p[0] === u.porNombre) : -1;
+    if (u && (u.porNombre === 'g' || idx >= 0)) { // arranca con la última cantidad que usaste
+      $('#detPorcion').value = u.porNombre === 'g' ? 'g' : idx;
+      $('#detCantidad').value = u.porNombre === 'g' ? uno(u.gramos) : u.cant;
+    } else {
+      $('#detPorcion').value = ali.por.length ? 0 : 'g';
+      $('#detCantidad').value = ali.por.length ? 1 : 100;
+    }
   }
+  $('#detUltima').textContent = !edicion && usos[ali.id] ? `La última vez: ${textoCantidad(usos[ali.id])}` : '';
   $('#detAgregar').textContent = edicion ? 'Guardar cambios' : `Agregar a ${$('#comidaElegida').value}`;
   $('#detBorrar').hidden = !edicion;
   $('#favorito').textContent = favoritos.includes(ali.id) ? '★' : '☆';
@@ -285,30 +460,21 @@ $('#detPorcion').addEventListener('change', () => {
   pintarDetalle();
 });
 $('#detAgregar').onclick = () => {
-  const { cant, gramos, porNombre } = gramosDetalle();
-  if (!(gramos > 0)) return avisar('Poné una cantidad');
-  const ali = detalle.ali;
-  const v = valoresPara(ali, gramos);
-  const entrada = { n: ali.n, cant, gramos, porNombre, comida: $('#comidaElegida').value, ...v, ali };
-  const k = claveFecha(fecha);
-  diario[k] = diario[k] || [];
-  if (detalle.edicion) diario[k][detalle.edicion.indice] = entrada; else diario[k].push(entrada);
-  guardado.escribir('diario', diario);
-  recientes = [ali].concat(recientes.filter((a) => a.id !== ali.id)).slice(0, 60);
-  guardado.escribir('recientes', recientes);
-  pintarHoy();
-  avisar(`${redondo(v.k)} kcal en ${entrada.comida}`);
-  if (!detalle.edicion && pilaHojas.includes('#hojaBuscar')) {
-    // Se queda en la misma comida para seguir agregando: vuelve a la búsqueda vacía.
-    while (pilaHojas[pilaHojas.length - 1] !== '#hojaBuscar') cerrarHoja();
-    agregadosAhora.push(entrada);
-    pintarAgregados();
-    $('#busqueda').value = '';
-    pintarResultados();
-    setTimeout(() => $('#busqueda').focus(), 50);
-  } else {
+  const q = gramosDetalle();
+  if (!(q.gramos > 0)) return avisar('Poné una cantidad');
+  const comida = $('#comidaElegida').value;
+  if (detalle.edicion) {
+    const entrada = entradaDe(detalle.ali, q, comida);
+    diario[claveFecha(fecha)][detalle.edicion.indice] = entrada;
+    guardado.escribir('diario', diario);
+    pintarHoy(); avisar(`${redondo(entrada.k)} kcal en ${comida}`);
     while (pilaHojas.length) cerrarHoja();
+    return;
   }
+  const entrada = agregarEntrada(detalle.ali, q, comida);
+  avisar(`${redondo(entrada.k)} kcal en ${comida}`);
+  // Se queda en la misma comida para seguir agregando: vuelve a la búsqueda vacía.
+  trasAgregar([entrada]);
 };
 $('#detBorrar').onclick = () => {
   const k = claveFecha(fecha);
@@ -507,9 +673,10 @@ $('#fotoAgregar').onclick = () => {
     const entrada = { n: ali.n, cant: f.gramos, gramos: f.gramos, porNombre: 'g', comida, ...valoresPara(ali, f.gramos), ali };
     diario[k].push(entrada); agregadosAhora.push(entrada); n++;
     recientes = [ali].concat(recientes.filter((a) => a.id !== ali.id)).slice(0, 60);
+    registrarUso(entrada);
   }
   if (!n) return avisar('No hay alimentos para agregar');
-  guardado.escribir('diario', diario); guardado.escribir('recientes', recientes);
+  guardado.escribir('diario', diario); guardado.escribir('recientes', recientes); guardado.escribir('usos', usos);
   cerrarHoja(); pintarAgregados(); pintarHoy();
   avisar(`${n} alimento(s) agregados a ${comida}`);
 };
@@ -768,10 +935,11 @@ $('#gaBorrar').onclick = () => {
 };
 
 /* ---------- copia de seguridad (la arma hoy.js con las tres partes) ---------- */
-function datos() { return { diario, ajustes, mios, recientes, favoritos, gastos }; }
+function datos() { return { diario, ajustes, mios, recientes, favoritos, gastos, platos }; }
 function restaurar(d) {
-  ({ diario, ajustes, mios, recientes, favoritos, gastos } = { diario: {}, ajustes, mios: [], recientes: [], favoritos: [], gastos: {}, ...d });
-  Object.entries({ diario, ajustes, mios, recientes, favoritos, gastos }).forEach(([k, v]) => guardado.escribir(k, v));
+  ({ diario, ajustes, mios, recientes, favoritos, gastos, platos } = { diario: {}, ajustes, mios: [], recientes: [], favoritos: [], gastos: {}, platos: [], ...d });
+  Object.entries({ diario, ajustes, mios, recientes, favoritos, gastos, platos }).forEach(([k, v]) => guardado.escribir(k, v));
+  usosDesdeElDiario(); // los usos salen del diario restaurado
   pintarHoy();
 }
 

@@ -355,3 +355,18 @@ optgroup { font-style: normal; }
 .gasto-fila.balance.deficit b { color: var(--ok); }
 .gasto-fila.balance.superavit b { color: var(--test); }
 .captura { width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; margin-top: 10px; background: #000; }
+
+/* Lo que se repite: «+» rápido, platos guardados */
+.item-fila { display: flex; align-items: center; border-top: 1px solid var(--borde); padding-right: 10px; }
+.item-fila .item { border-top: 0; flex: 1; min-width: 0; }
+.lista .item-fila:first-child { border-top: 0; }
+.rapido { background: var(--acento-suave); color: var(--acento); border: 0; border-radius: 18px; min-width: 44px; min-height: 36px; font-size: 20px; font-weight: 700; flex: none;
+  display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; }
+.platos-sugeridos { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 14px 12px; }
+.comida-pie { display: flex; justify-content: flex-end; padding: 4px 14px 10px; }
+.pl-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--borde); }
+.pl-item:first-child { border-top: 0; }
+.pl-item .nombre { flex: 1; min-width: 0; }
+.pl-item .nombre small { display: block; color: var(--suave); font-size: 12px; }
+.pl-item input { width: 76px; text-align: right; }
+.pl-item .kcal { width: 40px; text-align: right; white-space: nowrap; }

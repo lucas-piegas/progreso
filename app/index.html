@@ -208,6 +208,7 @@
   </div>
   <h3 id="detNombre"></h3>
   <p class="nota" id="detFuente"></p>
+  <p class="nota" id="detUltima"></p>
   <div class="fila">
     <input id="detCantidad" type="number" inputmode="decimal" step="any" value="1">
     <select id="detPorcion"></select>
@@ -215,6 +216,16 @@
   <div class="tarjeta resultado" id="detResultado"></div>
   <button class="boton" id="detAgregar">Agregar</button>
   <button class="boton peligro" id="detBorrar" hidden>Borrar del diario</button>
+</div>
+
+<div class="hoja" id="hojaPlato" hidden>
+  <div class="hoja-cabeza"><button class="icono" data-cerrar aria-label="Volver">‹</button><strong>Plato</strong><span></span></div>
+  <h3 id="plNombre"></h3>
+  <p class="nota">Cambiá los pesos de hoy. Poné 0 en lo que hoy no va. La próxima vez arranca con estos pesos.</p>
+  <div id="plItems" class="lista"></div>
+  <div class="tarjeta resultado" id="plTotal"></div>
+  <button class="boton" id="plAgregar">Agregar</button>
+  <button class="boton peligro" id="plBorrar">Borrar el plato</button>
 </div>
 
 <div class="hoja" id="hojaEscaner" hidden>

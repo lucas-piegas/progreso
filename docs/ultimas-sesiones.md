@@ -4,10 +4,11 @@
 > Una entrada por día de trabajo, la más nueva arriba. Se guardan las últimas 10.
 > El porqué de cada cosa está en el `LEEME.md` y en los comentarios del código de `app/`.
 
-## 2026-12-01 — El plan pasa a la revisión 49
+## 2026-12-01 — El plan pasa a la revisión 49; Comida recuerda lo de siempre
 
+- **Comida:** la app aprende lo que comés (`cc.usos`, armado la primera vez desde el diario). Al agregar aparecen «Tus platos» y «Lo de siempre en <comida>», con la última cantidad y un «+» que la agrega directo. La cantidad arranca con la última usada. El buscador pone primero lo que más usás y también encuentra los platos. Un plato (`cc.platos`) se guarda desde el Diario con «Guardar como plato»; al usarlo se cambian solo los pesos y quedan para la próxima. En una comida vacía del Diario aparecen sus platos. Copia de seguridad: incluye los platos; los usos se rearman del diario.
 - **Hecho:** `app/plan.js` sigue la revisión 49 del doc del plan. Lunes en casa: A1 sentadilla + A2 dominadas, B1 peso muerto rumano + B2 press con mancuernas, C1 nórdicos + C2 aductor. Miércoles: remo con mancuerna a una mano y plancha lateral con disco (D). Jueves en casa: A1 peso muerto + A2 press militar con mancuernas, B2 remo con barra (sale el Pallof). Aductor: Copenhagen corto sem 1-2, largo sem 3-6, dinámico sem 7, largo 2 x 6 sem 8. Cuatro ejercicios nuevos en `ejercicios.js`.
-- **Dónde quedó:** `main` (`progreso-v11`). Probado en el navegador: lunes, miércoles, jueves y la semana 7.
+- **Dónde quedó:** `main` (`progreso-v12`), sin push. Probado en el navegador: el plan (lunes, miércoles, jueves, semana 7) y Comida (plato, «+» rápido, última cantidad, buscador).
 - **Abierto:** verlo en el iPhone. Si la rutina tiene cambios propios, sigue como estaba: para tomar el plan nuevo hay que tocar «Volver al plan original».
 - **No rehacer:** los ejercicios del lunes que se anotaron el 30/11 conservan su `uid` de la revisión 42 (`uid` fijo en `plan.js`), así lo anotado no cambia de ejercicio. La fecha de inicio sigue en el 30/11, aunque el doc diga 23/11.
 - **Detalle:** doc «Plan de 8 semanas» (https://claude.ai/artifact/5q7jkrhWAbvt5j4SAnnVfg), `app/plan.js`.
